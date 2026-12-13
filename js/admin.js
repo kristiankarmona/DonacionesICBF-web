@@ -453,6 +453,60 @@
     }
   }
 
+  function openResetTestModal() {
+    showAlert('resetModalAlert', '');
+    document.getElementById('resetAdminPassword').value = '';
+    document.getElementById('resetTestModal').classList.remove('hidden');
+    document.getElementById('resetAdminPassword').focus();
+  }
+
+  function closeResetTestModal() {
+    document.getElementById('resetTestModal').classList.add('hidden');
+    document.getElementById('resetAdminPassword').value = '';
+    showAlert('resetModalAlert', '');
+  }
+
+  async function handleResetTestData(e) {
+    e.preventDefault();
+    showAlert('resetModalAlert', '');
+
+    var password = document.getElementById('resetAdminPassword').value;
+    if (!password) {
+      showAlert('resetModalAlert', 'Debes ingresar tu contraseña de administrador.', 'error');
+      return;
+    }
+
+    var btn = document.getElementById('confirmResetBtn');
+    btn.disabled = true;
+    btn.textContent = 'Borrando datos de pruebas...';
+
+    try {
+      var res = await ApiClient.post('adminResetTestData', {
+        sessionToken: state.sessionToken,
+        password: password
+      });
+
+      closeResetTestModal();
+      resetToyForm();
+      showAlert(
+        'adminAlert',
+        'Datos de pruebas borrados correctamente: ' +
+          res.deletedToys + ' juguete(s), ' +
+          res.deletedDonations + ' donación(es), ' +
+          res.deletedCatalogFiles + ' foto(s) de catálogo, ' +
+          res.deletedReceiptFiles + ' comprobante(s) y ' +
+          res.deletedAuditLogs + ' registro(s) de auditoría. Tu configuración y acceso administrador se conservaron intactos.',
+        'success'
+      );
+      await loadDashboard();
+    } catch (err) {
+      showAlert('resetModalAlert', err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Confirmar borrado de datos de pruebas';
+    }
+  }
+
   function bindEvents() {
     document.getElementById('loginForm').addEventListener('submit', handleLogin);
     document.getElementById('logoutBtn').addEventListener('click', handleLogout);
@@ -515,6 +569,11 @@
     document.getElementById('cfgWhatsappTemplate').addEventListener('input', updateWhatsappPreview);
     document.getElementById('cfgCampaignName').addEventListener('input', updateWhatsappPreview);
     document.getElementById('configForm').addEventListener('submit', handleSaveConfig);
+
+    document.getElementById('openResetModalBtn').addEventListener('click', openResetTestModal);
+    document.getElementById('closeResetModal').addEventListener('click', closeResetTestModal);
+    document.getElementById('cancelResetBtn').addEventListener('click', closeResetTestModal);
+    document.getElementById('resetTestForm').addEventListener('submit', handleResetTestData);
   }
 
   document.addEventListener('DOMContentLoaded', function () {

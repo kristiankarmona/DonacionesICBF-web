@@ -212,6 +212,27 @@
   min-width: 145px;
 }
 
+.danger-zone {
+  margin-top: 24px;
+  max-width: 760px;
+  border: 1.5px solid #fca5a5;
+  background: #fff8f8;
+}
+
+.danger-zone h2 {
+  color: #991b1b;
+}
+
+.reset-summary-list {
+  margin: 10px 0 14px 20px;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.reset-summary-list li {
+  margin-bottom: 4px;
+}
+
 @media (max-width: 900px) {
   .admin-grid-2 {
     grid-template-columns: 1fr;

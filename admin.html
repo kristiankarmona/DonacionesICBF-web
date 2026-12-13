@@ -191,8 +191,69 @@
             <button type="submit" id="saveConfigBtn" class="btn btn-primary">Guardar configuración</button>
           </form>
         </div>
+
+        <!-- ZONA DE MANTENIMIENTO: BORRAR DATOS DE PRUEBAS -->
+        <div class="panel-box danger-zone">
+          <h2>Zona de pruebas y mantenimiento</h2>
+          <p class="muted" style="margin-bottom: 12px;">
+            Usa esta opción únicamente para limpiar todos los registros de pruebas antes de iniciar la campaña real.
+            Requiere confirmar con tu contraseña de administrador.
+          </p>
+          <p style="font-size: 0.88rem; margin-bottom: 14px;">
+            <strong>Se borrará:</strong> juguetes cargados, donaciones, comprobantes en Drive, fotos de juguetes en Drive y registros de auditoría.<br />
+            <strong>Se conservará intacto:</strong> tu usuario y contraseña de administrador, correo, número y mensaje de WhatsApp, configuración de campaña y estructura de carpetas y hojas.
+          </p>
+          <button type="button" id="openResetModalBtn" class="btn btn-danger">
+            Borrar datos de pruebas
+          </button>
+        </div>
       </section>
     </main>
+  </div>
+
+  <!-- MODAL CONFIRMACIÓN BORRAR DATOS DE PRUEBAS -->
+  <div id="resetTestModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="resetModalTitle" style="color: #991b1b;">Borrar datos de pruebas</h3>
+        <button type="button" id="closeResetModal" class="modal-close" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div id="resetModalAlert" class="alert hidden"></div>
+
+      <p style="font-size: 0.92rem;">Esta acción eliminará permanentemente los siguientes datos operativos:</p>
+      <ul class="reset-summary-list">
+        <li>Todos los <strong>juguetes parametrizados</strong> en la hoja <code>Juguetes</code></li>
+        <li>Todas las <strong>donaciones</strong> en la hoja <code>Donaciones</code></li>
+        <li>Todas las <strong>fotos de juguetes</strong> cargadas en Google Drive</li>
+        <li>Todos los <strong>comprobantes de pago</strong> cargados en Google Drive</li>
+        <li>Todos los <strong>registros de auditoría</strong> en la hoja <code>Auditoria</code></li>
+      </ul>
+
+      <div class="alert alert-info" style="font-size: 0.86rem;">
+        <strong>No se borrarán</strong> tu usuario, correo ni contraseña de administrador, ni el número de WhatsApp, ni los mensajes ni los parámetros de campaña.
+      </div>
+
+      <form id="resetTestForm">
+        <div class="form-group">
+          <label for="resetAdminPassword">Ingresa tu contraseña de administrador para confirmar *</label>
+          <input
+            type="password"
+            id="resetAdminPassword"
+            class="form-control"
+            required
+            autocomplete="current-password"
+            placeholder="Tu contraseña de administrador"
+          />
+        </div>
+        <div class="stack-actions">
+          <button type="submit" id="confirmResetBtn" class="btn btn-danger">
+            Confirmar borrado de datos de pruebas
+          </button>
+          <button type="button" id="cancelResetBtn" class="btn btn-secondary">Cancelar</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- MODAL VISOR DE COMPROBANTE PRIVADO -->
