@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campaña de Donación de Juguetes Visita a ICBF 24 Diciembre 2026</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1 class="brand-title" id="campaignTitle">Campaña de Donación de Juguetes Visita a ICBF 24 Diciembre 2026</h1>
+        <p class="brand-subtitle">
+          Elige el juguete que deseas donar, selecciona la cantidad y haz clic en <strong>Donar</strong> para coordinar tu pago por WhatsApp y luego cargar tu comprobante.
+        </p>
+      </div>
+      <nav class="tabs" aria-label="Secciones de donación">
+        <button type="button" class="tab-btn active" data-tab="catalog">Catálogo de Juguetes</button>
+        <button type="button" class="tab-btn" data-tab="receipt">Subir Comprobante de Pago</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="globalAlert" class="alert hidden"></div>
+
+    <!-- SECCIÓN 1: CATÁLOGO DE JUGUETES -->
+    <section id="tab-catalog" class="view-section active">
+      <div class="catalog-toolbar">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Buscar juguete por nombre..."
+          aria-label="Buscar juguete"
+        />
+        <button type="button" id="refreshCatalogBtn" class="btn btn-secondary">Actualizar catálogo</button>
+      </div>
+
+      <div id="catalogLoading" class="loading-state">
+        <div class="spinner"></div>
+        <p>Cargando catálogo de juguetes...</p>
+      </div>
+
+      <div id="catalogEmpty" class="alert alert-info hidden">
+        Aún no hay juguetes disponibles en el catálogo.
+      </div>
+
+      <div id="catalogGrid" class="catalog-grid"></div>
+    </section>
+
+    <!-- SECCIÓN 2: SUBIR COMPROBANTE DE PAGO -->
+    <section id="tab-receipt" class="view-section">
+      <div class="card-panel">
+        <h2>Subir comprobante de pago</h2>
+        <p class="muted" style="margin-bottom: 18px;">
+          Ingresa el código de tu donación y el código de seguridad que recibiste al confirmar tu donación para cargar la imagen o PDF de tu comprobante de pago.
+        </p>
+
+        <form id="lookupForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="lookupCode">Código de donación</label>
+              <input
+                type="text"
+                id="lookupCode"
+                class="form-control"
+                placeholder="Ej. ICBF-2026-0001"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="lookupToken">Código de seguridad</label>
+              <input
+                type="text"
+                id="lookupToken"
+                class="form-control"
+                placeholder="Pega tu código de seguridad"
+                required
+              />
+            </div>
+          </div>
+          <button type="submit" id="lookupBtn" class="btn btn-primary">Consultar donación</button>
+        </form>
+
+        <div id="receiptAlert" class="alert hidden" style="margin-top: 16px;"></div>
+
+        <div id="donationDetailBox" class="hidden" style="margin-top: 22px; border-top: 1px solid var(--border); padding-top: 18px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+            <strong id="detailCode" style="font-size: 1.1rem;"></strong>
+            <span id="detailStatus" class="status-pill"></span>
+          </div>
+
+          <p><strong>Donante:</strong> <span id="detailDonor"></span></p>
+          <p><strong>Juguete:</strong> <span id="detailToy"></span></p>
+          <p><strong>Total:</strong> <span id="detailTotal"></span></p>
+          <p id="detailObsWrap" class="hidden" style="margin-top: 8px;">
+            <strong>Observación del equipo:</strong> <span id="detailObs"></span>
+          </p>
+          <p id="detailReceiptWrap" class="hidden" style="margin-top: 8px; color: var(--primary-dark);">
+            <strong>Último comprobante cargado:</strong> <span id="detailReceiptName"></span>
+          </p>
+
+          <div style="margin-top: 12px;">
+            <a id="detailWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
+              Abrir WhatsApp de la juguetería
+            </a>
+          </div>
+
+          <div id="uploadFormWrap" class="upload-zone" style="margin-top: 18px;">
+            <form id="uploadReceiptForm">
+              <label for="receiptFile" style="display: block; font-weight: 700; margin-bottom: 8px;">
+                Selecciona la imagen o PDF de tu comprobante de pago
+              </label>
+              <input
+                type="file"
+                id="receiptFile"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                class="form-control"
+                required
+              />
+              <p class="muted" style="font-size: 0.82rem; margin-top: 6px;">
+                Formatos permitidos: JPG, PNG, WEBP o PDF (máximo 4 MB). Las fotos se optimizan automáticamente.
+              </p>
+              <img id="receiptPreview" class="upload-preview hidden" alt="Vista previa del comprobante" />
+              <div style="margin-top: 14px;">
+                <button type="submit" id="uploadReceiptBtn" class="btn btn-primary">
+                  Enviar comprobante de pago
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DE CONFIRMACIÓN DE DONACIÓN -->
+  <div id="donateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="donateModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="donateModalTitle">Confirmar donación</h3>
+        <button type="button" id="closeDonateModal" class="modal-close" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div id="modalAlert" class="alert hidden"></div>
+
+      <!-- Paso 1: Formulario de datos del donante -->
+      <div id="donateStepForm">
+        <div class="summary-box">
+          <img id="modalToyPhoto" class="summary-thumb" referrerpolicy="no-referrer" src="assets/placeholder-toy.svg" alt="" />
+          <div>
+            <div id="modalToyName" style="font-weight: 700;"></div>
+            <div id="modalToyQtyPrice" class="muted"></div>
+            <div id="modalToyTotal" style="font-weight: 800; color: var(--primary-dark); font-size: 1.1rem;"></div>
+          </div>
+        </div>
+
+        <form id="donateForm">
+          <!-- Campo honeypot invisible anti-spam -->
+          <input type="text" id="honeypotField" class="honeypot" tabindex="-1" autocomplete="off" />
+
+          <div class="form-group">
+            <label for="donorName">Nombre completo *</label>
+            <input type="text" id="donorName" class="form-control" required maxlength="120" placeholder="Tu nombre completo" />
+          </div>
+
+          <div class="form-group">
+            <label for="donorPhone">Celular / WhatsApp *</label>
+            <input type="tel" id="donorPhone" class="form-control" required maxlength="20" placeholder="Ej. 3001234567" />
+          </div>
+
+          <div class="form-group">
+            <label for="donorEmail">Correo electrónico (opcional)</label>
+            <input type="email" id="donorEmail" class="form-control" maxlength="120" placeholder="tu@correo.com" />
+          </div>
+
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="acceptPolicy" required />
+              <span id="policyText">
+                Autorizo el tratamiento de mis datos personales únicamente para gestionar mi donación de juguetes ICBF.
+              </span>
+            </label>
+          </div>
+
+          <div class="stack-actions">
+            <button type="submit" id="confirmDonateBtn" class="btn btn-whatsapp">
+              Ir a Whatsapp de Jugueteria para finalizar compra
+            </button>
+            <button type="button" id="cancelDonateBtn" class="btn btn-secondary">Cancelar</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Paso 2: Confirmación + Enlace WhatsApp + Acceso directo a subir comprobante -->
+      <div id="donateStepSuccess" class="hidden">
+        <div class="alert alert-success">
+          ¡Tu donación fue registrada! Guarda estos códigos para cargar tu comprobante después de pagar por WhatsApp.
+        </div>
+
+        <div class="token-box">
+          <div class="token-row">
+            <span>Código de donación:</span>
+            <span id="successCode" class="code-pill"></span>
+          </div>
+          <div class="token-row">
+            <span>Código de seguridad:</span>
+            <span id="successToken" class="code-pill"></span>
+          </div>
+          <button type="button" id="copyCodesBtn" class="btn btn-secondary" style="width: 100%; margin-top: 8px;">
+            Copiar códigos
+          </button>
+        </div>
+
+        <div class="stack-actions">
+          <a id="successWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
+            Abrir WhatsApp de la juguetería
+          </a>
+          <button type="button" id="goToUploadBtn" class="btn btn-primary">
+            Ya pagué — Subir comprobante ahora
+          </button>
+          <button type="button" id="finishModalBtn" class="btn btn-secondary">Volver al catálogo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/image-utils.js"></script>
+  <script src="js/donor.js"></script>
+</body>
+</html>

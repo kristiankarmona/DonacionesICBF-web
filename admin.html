@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Administrador - Donaciones ICBF</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <!-- PANTALLA DE LOGIN -->
+  <section id="loginView" class="login-wrapper">
+    <div class="login-card">
+      <h1>Panel Administrador</h1>
+      <p class="muted" style="margin-bottom: 18px;">
+        Inicia sesión para gestionar juguetes, mensajes de WhatsApp y comprobantes de pago.
+      </p>
+
+      <div id="loginAlert" class="alert hidden"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginUser">Usuario / Correo</label>
+          <input type="text" id="loginUser" class="form-control" required autocomplete="username" placeholder="admin@donacionesicbf.org" />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Contraseña</label>
+          <input type="password" id="loginPass" class="form-control" required autocomplete="current-password" />
+        </div>
+        <button type="submit" id="loginBtn" class="btn btn-primary" style="width: 100%;">
+          Ingresar
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- PANEL PRINCIPAL AUTENTICADO -->
+  <div id="adminApp" class="hidden">
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="admin-header-bar">
+          <div>
+            <h1 class="brand-title">Administrador — Donaciones ICBF</h1>
+            <p class="brand-subtitle">Gestiona el catálogo de juguetes, mensaje de WhatsApp y comprobantes.</p>
+          </div>
+          <div class="admin-user-bar">
+            <span id="adminUserLabel"></span>
+            <button type="button" id="refreshAdminBtn" class="tab-btn">Actualizar</button>
+            <button type="button" id="logoutBtn" class="tab-btn">Cerrar sesión</button>
+          </div>
+        </div>
+
+        <nav class="tabs" aria-label="Módulos administrativos">
+          <button type="button" class="tab-btn active" data-admin-tab="toys">Juguetes</button>
+          <button type="button" class="tab-btn" data-admin-tab="donations">Donaciones y Comprobantes</button>
+          <button type="button" class="tab-btn" data-admin-tab="whatsapp">WhatsApp y Campaña</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="adminAlert" class="alert hidden"></div>
+
+      <!-- TAB 1: JUGUETES -->
+      <section id="admin-tab-toys" class="view-section active">
+        <div class="admin-grid-2">
+          <!-- Formulario crear / editar juguete -->
+          <div class="panel-box">
+            <h2 id="toyFormTitle">Agregar nuevo juguete</h2>
+            <form id="toyForm">
+              <input type="hidden" id="editToyId" value="" />
+
+              <div class="form-group">
+                <label for="toyName">Nombre del juguete *</label>
+                <input type="text" id="toyName" class="form-control" required maxlength="120" placeholder="Ej. Carro didáctico de madera" />
+              </div>
+
+              <div class="form-group">
+                <label for="toyDesc">Descripción (opcional)</label>
+                <textarea id="toyDesc" class="form-control" rows="2" maxlength="300" placeholder="Edad recomendada o detalles cortos"></textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="toyPrice">Valor (COP) *</label>
+                  <input type="number" id="toyPrice" class="form-control" required min="1" step="1" placeholder="45000" />
+                </div>
+                <div class="form-group">
+                  <label for="toyStock">Cantidad disponible *</label>
+                  <input type="number" id="toyStock" class="form-control" required min="0" step="1" placeholder="10" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="toyPhoto">Foto del juguete <span id="photoReqMark">*</span></label>
+                <input type="file" id="toyPhoto" class="form-control" accept="image/jpeg,image/png,image/webp" />
+                <img id="toyPhotoPreview" class="upload-preview hidden" referrerpolicy="no-referrer" alt="Vista previa" />
+              </div>
+
+              <div class="stack-actions">
+                <button type="submit" id="saveToyBtn" class="btn btn-primary">Guardar juguete</button>
+                <button type="button" id="cancelEditToyBtn" class="btn btn-secondary hidden">Cancelar edición</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Lista de juguetes -->
+          <div class="panel-box">
+            <h2>Juguetes en el catálogo (<span id="toysCount">0</span>)</h2>
+            <div id="adminToysList" class="admin-toys-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DONACIONES Y COMPROBANTES -->
+      <section id="admin-tab-donations" class="view-section">
+        <div class="panel-box">
+          <h2>Donaciones registradas (<span id="donationsCount">0</span>)</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Código / Fecha</th>
+                  <th>Donante</th>
+                  <th>Juguete</th>
+                  <th>Total</th>
+                  <th>Estado</th>
+                  <th>Comprobante</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="donationsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PARAMETRIZACIÓN WHATSAPP Y CAMPAÑA -->
+      <section id="admin-tab-whatsapp" class="view-section">
+        <div class="panel-box" style="max-width: 760px;">
+          <h2>Configuración de WhatsApp y Campaña</h2>
+          <form id="configForm">
+            <div class="form-group">
+              <label for="cfgCampaignName">Nombre de la campaña *</label>
+              <input type="text" id="cfgCampaignName" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+              <label for="cfgWhatsappNumber">Número de WhatsApp de la juguetería (con indicativo, sin +) *</label>
+              <input type="text" id="cfgWhatsappNumber" class="form-control" required placeholder="Ej. 573001234567" />
+            </div>
+
+            <div class="form-group">
+              <label for="cfgWhatsappTemplate">Mensaje precargado de WhatsApp *</label>
+              <p class="muted" style="font-size: 0.84rem; margin-bottom: 8px;">
+                Haz clic en cualquier variable para insertarla automáticamente en el texto:
+              </p>
+              <div class="var-chips" id="varChips">
+                <button type="button" class="var-chip" data-var="{{CAMPANA}}">{{CAMPANA}}</button>
+                <button type="button" class="var-chip" data-var="{{CODIGO}}">{{CODIGO}}</button>
+                <button type="button" class="var-chip" data-var="{{DONANTE}}">{{DONANTE}}</button>
+                <button type="button" class="var-chip" data-var="{{CELULAR}}">{{CELULAR}}</button>
+                <button type="button" class="var-chip" data-var="{{JUGUETE}}">{{JUGUETE}}</button>
+                <button type="button" class="var-chip" data-var="{{CANTIDAD}}">{{CANTIDAD}}</button>
+                <button type="button" class="var-chip" data-var="{{VALOR_UNITARIO}}">{{VALOR_UNITARIO}}</button>
+                <button type="button" class="var-chip" data-var="{{TOTAL}}">{{TOTAL}}</button>
+                <button type="button" class="var-chip" data-var="{{IMAGEN_JUGUETE}}">{{IMAGEN_JUGUETE}}</button>
+              </div>
+              <textarea id="cfgWhatsappTemplate" class="form-control" rows="7" required></textarea>
+
+              <div class="wa-preview-box">
+                <div style="font-size: 0.82rem; font-weight: 700; margin-bottom: 6px; color: #374151;">
+                  Vista previa del mensaje en WhatsApp:
+                </div>
+                <div id="waPreviewBubble" class="wa-bubble"></div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="cfgPolicyText">Texto de autorización de tratamiento de datos personales</label>
+              <textarea id="cfgPolicyText" class="form-control" rows="2"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="cfgCampaignActive" checked />
+                <span>Campaña activa (permitir nuevas donaciones en el catálogo)</span>
+              </label>
+            </div>
+
+            <button type="submit" id="saveConfigBtn" class="btn btn-primary">Guardar configuración</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL VISOR DE COMPROBANTE PRIVADO -->
+  <div id="receiptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width: 720px;">
+      <div class="modal-header">
+        <h3 id="receiptModalTitle">Comprobante de pago</h3>
+        <button type="button" id="closeReceiptModal" class="modal-close" aria-label="Cerrar">&times;</button>
+      </div>
+      <div id="receiptModalBody" class="receipt-modal-body"></div>
+      <div style="margin-top: 14px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+        <a id="receiptDriveLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+          Abrir en Google Drive
+        </a>
+        <button type="button" id="closeReceiptModalBtn" class="btn btn-primary">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/image-utils.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
