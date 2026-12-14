@@ -2,6 +2,8 @@
  * Lógica del Perfil del Donante (Catálogo, Cantidad, Donar -> WhatsApp y Subir Comprobante)
  */
 (function () {
+  var PENDING_STORAGE_KEY = 'ICBF_LAST_PENDING_DONATION_V1';
+
   var state = {
     juguetes: [],
     campanaActiva: true,
@@ -11,6 +13,30 @@
     lastCreatedDonation: null,
     activeLookup: null
   };
+
+  function savePendingDonationBg(lookupObj) {
+    try {
+      localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify(lookupObj));
+    } catch (e) {}
+  }
+
+  function loadPendingDonationBg() {
+    try {
+      var raw = localStorage.getItem(PENDING_STORAGE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.code && parsed.token && parsed.data) {
+        return parsed;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function clearPendingDonationBg() {
+    try {
+      localStorage.removeItem(PENDING_STORAGE_KEY);
+    } catch (e) {}
+  }
 
   var STATUS_LABELS = {
     PENDIENTE_PAGO: 'Pendiente Comprobante Pago',
@@ -69,7 +95,35 @@
     if (tabName === 'receipt') {
       document.getElementById('receiptMainCard').classList.remove('hidden');
       document.getElementById('receiptSuccessCard').classList.add('hidden');
+      if (!state.activeLookup) {
+        var saved = loadPendingDonationBg();
+        if (saved) {
+          openDirectReceiptUpload(saved);
+        } else {
+          showManualLookupMode();
+        }
+      }
     }
+  }
+
+  function showManualLookupMode() {
+    state.activeLookup = null;
+    document.getElementById('receiptLookupSection').classList.remove('hidden');
+    document.getElementById('receiptSimpleSubtitle').classList.add('hidden');
+    document.getElementById('useOtherDonationBtn').classList.add('hidden');
+    document.getElementById('donationDetailBox').classList.add('hidden');
+    showAlert('receiptAlert', '');
+  }
+
+  function openDirectReceiptUpload(lookupObj) {
+    state.activeLookup = lookupObj;
+    document.getElementById('receiptLookupSection').classList.add('hidden');
+    document.getElementById('receiptSimpleSubtitle').classList.remove('hidden');
+    document.getElementById('useOtherDonationBtn').classList.remove('hidden');
+    document.getElementById('receiptMainCard').classList.remove('hidden');
+    document.getElementById('receiptSuccessCard').classList.add('hidden');
+    showAlert('receiptAlert', '');
+    renderDonationDetail(lookupObj.data);
   }
 
   async function loadCatalog() {
@@ -292,7 +346,6 @@
 
     showAlert('modalAlert', '');
     document.getElementById('donateStepForm').classList.remove('hidden');
-    document.getElementById('donateStepSuccess').classList.add('hidden');
 
     var photo = document.getElementById('modalToyPhoto');
     photo.referrerPolicy = 'no-referrer';
@@ -344,13 +397,29 @@
       );
       renderCatalog();
 
-      // Mostrar paso de confirmacion
-      document.getElementById('successCode').textContent = result.donacion_id;
-      document.getElementById('successToken').textContent = result.tracking_token;
-      document.getElementById('successWhatsappBtn').href = result.whatsapp_url;
+      // Guardar metadatos en segundo plano y dejar lista la pantalla limpia de carga de comprobante
+      var directLookup = {
+        code: result.donacion_id,
+        token: result.tracking_token,
+        data: {
+          donacion_id: result.donacion_id,
+          donante_nombre: result.resumen ? result.resumen.donante_nombre : payload.donante_nombre,
+          juguete_nombre: result.resumen ? result.resumen.juguete_nombre : state.selectedToy.nombre,
+          cantidad: result.resumen ? result.resumen.cantidad : state.selectedQty,
+          valor_unitario: result.resumen ? result.resumen.valor_unitario : state.selectedToy.valor,
+          total: result.resumen ? result.resumen.total : Number(state.selectedToy.valor) * state.selectedQty,
+          estado: result.estado || 'PENDIENTE_PAGO',
+          tiene_comprobante: false,
+          observaciones_admin: '',
+          whatsapp_url: result.whatsapp_url
+        }
+      };
 
-      document.getElementById('donateStepForm').classList.add('hidden');
-      document.getElementById('donateStepSuccess').classList.remove('hidden');
+      savePendingDonationBg(directLookup);
+      closeDonateModal();
+      switchTab('receipt');
+      openDirectReceiptUpload(directLookup);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
 
       // Abrir WhatsApp automaticamente en pestana nueva (compatible con iframe)
       window.open(result.whatsapp_url, '_blank', 'noopener,noreferrer');
@@ -447,6 +516,7 @@
 
       fileInput.value = '';
       document.getElementById('receiptPreview').classList.add('hidden');
+      clearPendingDonationBg();
       showReceiptThankYou(state.activeLookup.data, res);
     } catch (err) {
       showAlert('receiptAlert', err.message, 'error');
@@ -473,6 +543,7 @@
   }
 
   function handleBackToCatalogFromThankYou() {
+    clearPendingDonationBg();
     state.activeLookup = null;
     document.getElementById('lookupCode').value = '';
     document.getElementById('lookupToken').value = '';
@@ -499,33 +570,10 @@
 
     document.getElementById('closeDonateModal').addEventListener('click', closeDonateModal);
     document.getElementById('cancelDonateBtn').addEventListener('click', closeDonateModal);
-    document.getElementById('finishModalBtn').addEventListener('click', closeDonateModal);
     document.getElementById('donateForm').addEventListener('submit', handleDonateSubmit);
 
-    document.getElementById('copyCodesBtn').addEventListener('click', function () {
-      if (!state.lastCreatedDonation) return;
-      var text =
-        'Código de donación: ' + state.lastCreatedDonation.donacion_id +
-        '\nCódigo de seguridad: ' + state.lastCreatedDonation.tracking_token;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).then(function () {
-          document.getElementById('copyCodesBtn').textContent = '¡Códigos copiados!';
-          setTimeout(function () {
-            document.getElementById('copyCodesBtn').textContent = 'Copiar códigos';
-          }, 2000);
-        });
-      }
-    });
-
-    document.getElementById('goToUploadBtn').addEventListener('click', function () {
-      if (!state.lastCreatedDonation) return;
-      var code = state.lastCreatedDonation.donacion_id;
-      var token = state.lastCreatedDonation.tracking_token;
-      closeDonateModal();
-      switchTab('receipt');
-      document.getElementById('lookupCode').value = code;
-      document.getElementById('lookupToken').value = token;
-      lookupDonation(code, token);
+    document.getElementById('useOtherDonationBtn').addEventListener('click', function () {
+      showManualLookupMode();
     });
 
     document.getElementById('lookupForm').addEventListener('submit', function (e) {

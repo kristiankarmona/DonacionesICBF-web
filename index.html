@@ -53,42 +53,49 @@
     <!-- SECCIÓN 2: SUBIR COMPROBANTE DE PAGO -->
     <section id="tab-receipt" class="view-section">
       <div id="receiptMainCard" class="card-panel">
-        <h2>Subir comprobante de pago</h2>
-        <p class="muted" style="margin-bottom: 18px;">
-          Ingresa el código de tu donación y el código de seguridad que recibiste al confirmar tu donación para cargar la imagen o PDF de tu comprobante de pago.
-        </p>
+        <h2 id="receiptCardTitle">Cargar tu comprobante de pago</h2>
 
-        <form id="lookupForm">
-          <div class="form-row">
-            <div class="form-group">
-              <label for="lookupCode">Código de donación</label>
-              <input
-                type="text"
-                id="lookupCode"
-                class="form-control"
-                placeholder="Ej. ICBF-2026-0001"
-                required
-              />
+        <div id="receiptLookupSection">
+          <p class="muted" style="margin-bottom: 18px;">
+            Ingresa el código de tu donación y el código de seguridad para cargar la imagen o PDF de tu comprobante de pago.
+          </p>
+
+          <form id="lookupForm">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="lookupCode">Código de donación</label>
+                <input
+                  type="text"
+                  id="lookupCode"
+                  class="form-control"
+                  placeholder="Ej. ICBF-2026-0001"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="lookupToken">Código de seguridad</label>
+                <input
+                  type="text"
+                  id="lookupToken"
+                  class="form-control"
+                  placeholder="Pega tu código de seguridad"
+                  required
+                />
+              </div>
             </div>
-            <div class="form-group">
-              <label for="lookupToken">Código de seguridad</label>
-              <input
-                type="text"
-                id="lookupToken"
-                class="form-control"
-                placeholder="Pega tu código de seguridad"
-                required
-              />
-            </div>
-          </div>
-          <button type="submit" id="lookupBtn" class="btn btn-primary">Consultar donación</button>
-        </form>
+            <button type="submit" id="lookupBtn" class="btn btn-primary">Consultar donación</button>
+          </form>
+        </div>
+
+        <p id="receiptSimpleSubtitle" class="muted hidden" style="margin-bottom: 14px;">
+          Cuando finalices tu pago en WhatsApp, adjunta aquí la imagen o PDF de tu comprobante para completar tu donación.
+        </p>
 
         <div id="receiptAlert" class="alert hidden" style="margin-top: 16px;"></div>
 
-        <div id="donationDetailBox" class="hidden" style="margin-top: 22px; border-top: 1px solid var(--border); padding-top: 18px;">
+        <div id="donationDetailBox" class="hidden" style="margin-top: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
-            <strong id="detailCode" style="font-size: 1.1rem;"></strong>
+            <strong id="detailCode" style="font-size: 1.05rem;"></strong>
             <span id="detailStatus" class="status-pill"></span>
           </div>
 
@@ -102,13 +109,7 @@
             <strong>Último comprobante cargado:</strong> <span id="detailReceiptName"></span>
           </p>
 
-          <div style="margin-top: 12px;">
-            <a id="detailWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
-              Abrir WhatsApp de la juguetería
-            </a>
-          </div>
-
-          <div id="uploadFormWrap" class="upload-zone" style="margin-top: 18px;">
+          <div id="uploadFormWrap" class="upload-zone" style="margin-top: 16px;">
             <form id="uploadReceiptForm">
               <label for="receiptFile" style="display: block; font-weight: 700; margin-bottom: 8px;">
                 Selecciona la imagen o PDF de tu comprobante de pago
@@ -125,11 +126,20 @@
               </p>
               <img id="receiptPreview" class="upload-preview hidden" alt="Vista previa del comprobante" />
               <div style="margin-top: 14px;">
-                <button type="submit" id="uploadReceiptBtn" class="btn btn-primary">
+                <button type="submit" id="uploadReceiptBtn" class="btn btn-primary" style="width: 100%;">
                   Enviar comprobante de pago
                 </button>
               </div>
             </form>
+          </div>
+
+          <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+            <a id="detailWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" style="width: 100%;">
+              Abrir WhatsApp de la juguetería
+            </a>
+            <button type="button" id="useOtherDonationBtn" class="btn btn-secondary hidden" style="width: 100%; font-size: 0.86rem;">
+              Consultar otra donación
+            </button>
           </div>
         </div>
       </div>
@@ -220,37 +230,6 @@
             <button type="button" id="cancelDonateBtn" class="btn btn-secondary">Cancelar</button>
           </div>
         </form>
-      </div>
-
-      <!-- Paso 2: Confirmación + Enlace WhatsApp + Acceso directo a subir comprobante -->
-      <div id="donateStepSuccess" class="hidden">
-        <div class="alert alert-success">
-          ¡Tu donación fue registrada! Guarda estos códigos para cargar tu comprobante después de pagar por WhatsApp.
-        </div>
-
-        <div class="token-box">
-          <div class="token-row">
-            <span>Código de donación:</span>
-            <span id="successCode" class="code-pill"></span>
-          </div>
-          <div class="token-row">
-            <span>Código de seguridad:</span>
-            <span id="successToken" class="code-pill"></span>
-          </div>
-          <button type="button" id="copyCodesBtn" class="btn btn-secondary" style="width: 100%; margin-top: 8px;">
-            Copiar códigos
-          </button>
-        </div>
-
-        <div class="stack-actions">
-          <a id="successWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">
-            Abrir WhatsApp de la juguetería
-          </a>
-          <button type="button" id="goToUploadBtn" class="btn btn-primary">
-            Ya pagué — Subir comprobante ahora
-          </button>
-          <button type="button" id="finishModalBtn" class="btn btn-secondary">Volver al catálogo</button>
-        </div>
       </div>
     </div>
   </div>
