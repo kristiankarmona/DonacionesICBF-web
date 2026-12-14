@@ -59,6 +59,9 @@
   function switchTab(tabName) {
     document.querySelectorAll('.tab-btn').forEach(function (btn) {
       btn.classList.toggle('active', btn.dataset.tab === tabName);
+      if (btn.dataset.tab === 'receipt') {
+        btn.classList.toggle('hidden', tabName === 'receipt');
+      }
     });
     document.querySelectorAll('.view-section').forEach(function (sec) {
       sec.classList.toggle('active', sec.id === 'tab-' + tabName);
