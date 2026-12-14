@@ -66,6 +66,10 @@
     document.querySelectorAll('.view-section').forEach(function (sec) {
       sec.classList.toggle('active', sec.id === 'tab-' + tabName);
     });
+    if (tabName === 'receipt') {
+      document.getElementById('receiptMainCard').classList.remove('hidden');
+      document.getElementById('receiptSuccessCard').classList.add('hidden');
+    }
   }
 
   async function loadCatalog() {
@@ -441,18 +445,44 @@
         file_base64: prepared.base64
       });
 
-      showAlert('receiptAlert', res.mensaje, 'success');
       fileInput.value = '';
       document.getElementById('receiptPreview').classList.add('hidden');
-
-      // Refrescar el detalle
-      await lookupDonation(state.activeLookup.code, state.activeLookup.token);
+      showReceiptThankYou(state.activeLookup.data, res);
     } catch (err) {
       showAlert('receiptAlert', err.message, 'error');
     } finally {
       btn.disabled = false;
       btn.textContent = 'Enviar comprobante de pago';
     }
+  }
+
+  function showReceiptThankYou(donationData, uploadRes) {
+    var donorName = (donationData && donationData.donante_nombre) || 'donante';
+    document.getElementById('thankYouDonorName').textContent = donorName;
+
+    var summaryHtml =
+      '<div><strong>Código de donación:</strong> ' + ApiClient.escapeHtml(uploadRes.donacion_id || donationData.donacion_id) + '</div>' +
+      '<div><strong>Juguete:</strong> ' + ApiClient.escapeHtml(donationData.juguete_nombre) + ' (×' + ApiClient.escapeHtml(donationData.cantidad) + ')</div>' +
+      '<div><strong>Total donado:</strong> ' + ApiClient.formatCop(donationData.total) + ' COP</div>' +
+      '<div><strong>Estado:</strong> <span class="status-pill status-COMPROBANTE_CARGADO">Comprobante recibido</span></div>';
+
+    document.getElementById('thankYouSummary').innerHTML = summaryHtml;
+    document.getElementById('receiptMainCard').classList.add('hidden');
+    document.getElementById('receiptSuccessCard').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function handleBackToCatalogFromThankYou() {
+    state.activeLookup = null;
+    document.getElementById('lookupCode').value = '';
+    document.getElementById('lookupToken').value = '';
+    document.getElementById('donationDetailBox').classList.add('hidden');
+    showAlert('receiptAlert', '');
+    document.getElementById('receiptSuccessCard').classList.add('hidden');
+    document.getElementById('receiptMainCard').classList.remove('hidden');
+    switchTab('catalog');
+    loadCatalog();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function bindEvents() {
@@ -517,6 +547,7 @@
     });
 
     document.getElementById('uploadReceiptForm').addEventListener('submit', handleUploadReceipt);
+    document.getElementById('thankYouBackBtn').addEventListener('click', handleBackToCatalogFromThankYou);
   }
 
   function checkUrlParams() {

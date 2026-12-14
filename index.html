@@ -52,7 +52,7 @@
 
     <!-- SECCIÓN 2: SUBIR COMPROBANTE DE PAGO -->
     <section id="tab-receipt" class="view-section">
-      <div class="card-panel">
+      <div id="receiptMainCard" class="card-panel">
         <h2>Subir comprobante de pago</h2>
         <p class="muted" style="margin-bottom: 18px;">
           Ingresa el código de tu donación y el código de seguridad que recibiste al confirmar tu donación para cargar la imagen o PDF de tu comprobante de pago.
@@ -132,6 +132,34 @@
             </form>
           </div>
         </div>
+      </div>
+
+      <!-- TARJETA DE GRATITUD AL SUBIR COMPROBANTE EXITOSAMENTE -->
+      <div id="receiptSuccessCard" class="card-panel thankyou-card hidden" role="status" aria-live="polite">
+        <div class="thankyou-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="54" height="54" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 54C32 54 10 40.4 10 23.6C10 16.4 15.6 11 22.4 11C26.7 11 30.4 13.2 32 16.5C33.6 13.2 37.3 11 41.6 11C48.4 11 54 16.4 54 23.6C54 40.4 32 54 32 54Z" fill="#1b7f4b"/>
+            <path d="M23.5 31.5L29.5 37.5L41.5 25.5" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <h2 class="thankyou-title">
+          ¡Muchas gracias por tu generosidad, <span id="thankYouDonorName"></span>!
+        </h2>
+
+        <p class="thankyou-text">
+          Tu comprobante de pago fue recibido con éxito. Gracias a tu gran corazón, este <strong>24 de diciembre</strong> llevarás alegría, ilusión y sonrisas inolvidables a los niños y niñas del ICBF.
+        </p>
+
+        <div id="thankYouSummary" class="thankyou-summary"></div>
+
+        <p class="thankyou-quote">
+          “Cada juguete donado es un abrazo de esperanza que iluminará esta Navidad.”
+        </p>
+
+        <button type="button" id="thankYouBackBtn" class="btn btn-primary thankyou-back-btn">
+          Volver
+        </button>
       </div>
     </section>
   </main>
