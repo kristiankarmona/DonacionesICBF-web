@@ -44,6 +44,13 @@
   align-items: start;
 }
 
+.admin-grid-providers {
+  display: grid;
+  grid-template-columns: minmax(420px, 1.35fr) 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
 .panel-box {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -275,7 +282,8 @@
 }
 
 @media (max-width: 900px) {
-  .admin-grid-2 {
+  .admin-grid-2,
+  .admin-grid-providers {
     grid-template-columns: 1fr;
   }
 }

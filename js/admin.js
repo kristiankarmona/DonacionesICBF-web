@@ -164,6 +164,52 @@
     }
   }
 
+  function getStarterProviderTemplate() {
+    if (state.configuracion && state.configuracion.WHATSAPP_PLANTILLA) {
+      return state.configuracion.WHATSAPP_PLANTILLA;
+    }
+    return (
+      'Hola {{PROVEEDOR}}, quiero comprar el siguiente juguete como apoyo a la {{CAMPANA}}.\n\n' +
+      'Código de donación: {{CODIGO}}\n' +
+      'Donante: {{DONANTE}}\n' +
+      'Juguete: {{JUGUETE}}\n' +
+      'Cantidad: {{CANTIDAD}}\n' +
+      'Valor unitario: {{VALOR_UNITARIO}}\n' +
+      'Total a pagar: {{TOTAL}}\n' +
+      'Foto del juguete: {{IMAGEN_JUGUETE}}\n\n' +
+      'Por favor indícame los datos para realizar el pago. ¡Gracias!'
+    );
+  }
+
+  function updateProviderWhatsappPreview() {
+    var tplEl = document.getElementById('providerTemplate');
+    var bubble = document.getElementById('providerWaPreviewBubble');
+    if (!tplEl || !bubble) return;
+
+    var tpl = tplEl.value || '';
+    var camp =
+      (document.getElementById('cfgCampaignName') && document.getElementById('cfgCampaignName').value) ||
+      (state.configuracion && state.configuracion.NOMBRE_CAMPANA) ||
+      'Campaña de Donación de Juguetes Visita a ICBF 24 Diciembre 2026';
+    var provName = (document.getElementById('providerName').value || '').trim() || 'Juguetería Mundo Feliz';
+    var provInstr = (document.getElementById('providerInstructions').value || '').trim() || 'Nequi 311 000 0000';
+
+    var sample = tpl
+      .replace(/\{\{CAMPANA\}\}/g, camp)
+      .replace(/\{\{PROVEEDOR\}\}/g, provName)
+      .replace(/\{\{CODIGO\}\}/g, 'ICBF-2026-0001')
+      .replace(/\{\{DONANTE\}\}/g, 'María Gómez')
+      .replace(/\{\{CELULAR\}\}/g, '3001234567')
+      .replace(/\{\{JUGUETE\}\}/g, 'Carro didáctico de madera')
+      .replace(/\{\{CANTIDAD\}\}/g, '2')
+      .replace(/\{\{VALOR_UNITARIO\}\}/g, '$45.000 COP')
+      .replace(/\{\{TOTAL\}\}/g, '$90.000 COP')
+      .replace(/\{\{IMAGEN_JUGUETE\}\}/g, 'https://drive.google.com/file/d/EJEMPLO_FOTO/view')
+      .replace(/\{\{INSTRUCCIONES_PAGO\}\}/g, provInstr);
+
+    bubble.textContent = sample;
+  }
+
   function renderProviders() {
     var container = document.getElementById('providersList');
     document.getElementById('providersCount').textContent = state.proveedores.length;
@@ -175,13 +221,14 @@
 
     container.innerHTML = state.proveedores
       .map(function (p) {
+        var hasMsg = Boolean(String(p.plantilla_whatsapp || '').trim());
         return (
           '<div class="provider-card" data-provider-id="' + ApiClient.escapeHtml(p.proveedor_id) + '">' +
             '<div class="provider-meta">' +
               '<div><span class="provider-badge">' + ApiClient.escapeHtml(p.proveedor_id) + '</span> <strong>' + ApiClient.escapeHtml(p.nombre) + '</strong></div>' +
               '<div class="muted" style="font-size:0.86rem;">WhatsApp: <strong>' + ApiClient.escapeHtml(p.whatsapp) + '</strong></div>' +
               (p.instrucciones_pago ? '<div class="muted" style="font-size:0.82rem;">Pago: ' + ApiClient.escapeHtml(p.instrucciones_pago) + '</div>' : '') +
-              '<div class="muted" style="font-size:0.78rem;">Plantilla WhatsApp: ' + (p.plantilla_whatsapp ? '<strong>Personalizada</strong>' : 'General de campaña') + '</div>' +
+              '<div class="muted" style="font-size:0.78rem;">Mensaje WhatsApp: ' + (hasMsg ? '<strong>Configurado</strong>' : '<em>Pendiente de personalizar (Editar)</em>') + '</div>' +
             '</div>' +
             '<div class="provider-actions">' +
               '<button type="button" class="btn btn-secondary btn-sm js-edit-provider">Editar</button>' +
@@ -199,9 +246,10 @@
     document.getElementById('providerName').value = '';
     document.getElementById('providerWhatsapp').value = '';
     document.getElementById('providerInstructions').value = '';
-    document.getElementById('providerTemplate').value = '';
+    document.getElementById('providerTemplate').value = getStarterProviderTemplate();
     document.getElementById('cancelEditProviderBtn').classList.add('hidden');
     document.getElementById('saveProviderBtn').textContent = 'Guardar proveedor';
+    updateProviderWhatsappPreview();
   }
 
   function startEditProvider(prov) {
@@ -210,9 +258,10 @@
     document.getElementById('providerName').value = prov.nombre || '';
     document.getElementById('providerWhatsapp').value = prov.whatsapp || '';
     document.getElementById('providerInstructions').value = prov.instrucciones_pago || '';
-    document.getElementById('providerTemplate').value = prov.plantilla_whatsapp || '';
+    document.getElementById('providerTemplate').value = prov.plantilla_whatsapp || getStarterProviderTemplate();
     document.getElementById('cancelEditProviderBtn').classList.remove('hidden');
     document.getElementById('saveProviderBtn').textContent = 'Actualizar proveedor';
+    updateProviderWhatsappPreview();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -544,30 +593,14 @@
   function renderConfigForm() {
     var c = state.configuracion || {};
     document.getElementById('cfgCampaignName').value = c.NOMBRE_CAMPANA || '';
-    document.getElementById('cfgWhatsappNumber').value = c.WHATSAPP_JUGUETERIA || '';
-    document.getElementById('cfgWhatsappTemplate').value = c.WHATSAPP_PLANTILLA || '';
     document.getElementById('cfgPolicyText').value = c.POLITICA_DATOS_TEXTO || '';
     document.getElementById('cfgCampaignActive').checked = c.CAMPANA_ACTIVA !== false;
-    updateWhatsappPreview();
-  }
 
-  function updateWhatsappPreview() {
-    var tpl = document.getElementById('cfgWhatsappTemplate').value || '';
-    var camp = document.getElementById('cfgCampaignName').value || 'Campaña de Donación de Juguetes Visita a ICBF 24 Diciembre 2026';
-    var sample = tpl
-      .replace(/\{\{CAMPANA\}\}/g, camp)
-      .replace(/\{\{PROVEEDOR\}\}/g, 'Juguetería Mundo Feliz')
-      .replace(/\{\{CODIGO\}\}/g, 'ICBF-2026-0001')
-      .replace(/\{\{DONANTE\}\}/g, 'María Gómez')
-      .replace(/\{\{CELULAR\}\}/g, '3001234567')
-      .replace(/\{\{JUGUETE\}\}/g, 'Carro didáctico de madera')
-      .replace(/\{\{CANTIDAD\}\}/g, '2')
-      .replace(/\{\{VALOR_UNITARIO\}\}/g, '$45.000 COP')
-      .replace(/\{\{TOTAL\}\}/g, '$90.000 COP')
-      .replace(/\{\{IMAGEN_JUGUETE\}\}/g, 'https://drive.google.com/file/d/EJEMPLO_FOTO/view')
-      .replace(/\{\{INSTRUCCIONES_PAGO\}\}/g, 'Nequi 311 000 0000');
-
-    document.getElementById('waPreviewBubble').textContent = sample;
+    // Si el formulario de nuevo proveedor esta vacio, precargar plantilla base editable
+    if (!document.getElementById('editProviderId').value && !document.getElementById('providerTemplate').value) {
+      document.getElementById('providerTemplate').value = getStarterProviderTemplate();
+    }
+    updateProviderWhatsappPreview();
   }
 
   async function handleSaveConfig(e) {
@@ -581,12 +614,12 @@
       await ApiClient.post('adminUpdateConfig', {
         sessionToken: state.sessionToken,
         NOMBRE_CAMPANA: document.getElementById('cfgCampaignName').value.trim(),
-        WHATSAPP_JUGUETERIA: document.getElementById('cfgWhatsappNumber').value.trim(),
-        WHATSAPP_PLANTILLA: document.getElementById('cfgWhatsappTemplate').value.trim(),
+        WHATSAPP_JUGUETERIA: (state.configuracion && state.configuracion.WHATSAPP_JUGUETERIA) || '',
+        WHATSAPP_PLANTILLA: (state.configuracion && state.configuracion.WHATSAPP_PLANTILLA) || getStarterProviderTemplate(),
         POLITICA_DATOS_TEXTO: document.getElementById('cfgPolicyText').value.trim(),
         CAMPANA_ACTIVA: document.getElementById('cfgCampaignActive').checked
       });
-      showAlert('adminAlert', 'Configuración de WhatsApp y campaña guardada correctamente.', 'success');
+      showAlert('adminAlert', 'Configuración general de la campaña guardada correctamente.', 'success');
       await loadDashboard();
     } catch (err) {
       showAlert('adminAlert', err.message, 'error');
@@ -697,20 +730,22 @@
     document.getElementById('closeReceiptModal').addEventListener('click', closeReceiptViewer);
     document.getElementById('closeReceiptModalBtn').addEventListener('click', closeReceiptViewer);
 
-    document.getElementById('varChips').addEventListener('click', function (e) {
+    document.getElementById('providerVarChips').addEventListener('click', function (e) {
       var chip = e.target.closest('.var-chip');
       if (!chip) return;
-      var textarea = document.getElementById('cfgWhatsappTemplate');
+      var textarea = document.getElementById('providerTemplate');
       var variable = chip.dataset.var;
       var start = textarea.selectionStart || textarea.value.length;
       var end = textarea.selectionEnd || textarea.value.length;
       textarea.value = textarea.value.slice(0, start) + variable + textarea.value.slice(end);
       textarea.focus();
-      updateWhatsappPreview();
+      updateProviderWhatsappPreview();
     });
 
-    document.getElementById('cfgWhatsappTemplate').addEventListener('input', updateWhatsappPreview);
-    document.getElementById('cfgCampaignName').addEventListener('input', updateWhatsappPreview);
+    document.getElementById('providerTemplate').addEventListener('input', updateProviderWhatsappPreview);
+    document.getElementById('providerName').addEventListener('input', updateProviderWhatsappPreview);
+    document.getElementById('providerInstructions').addEventListener('input', updateProviderWhatsappPreview);
+    document.getElementById('cfgCampaignName').addEventListener('input', updateProviderWhatsappPreview);
     document.getElementById('configForm').addEventListener('submit', handleSaveConfig);
 
     document.getElementById('providerForm').addEventListener('submit', handleSaveProvider);
