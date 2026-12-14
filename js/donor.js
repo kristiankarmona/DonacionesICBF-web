@@ -13,7 +13,7 @@
   };
 
   var STATUS_LABELS = {
-    PENDIENTE_PAGO: 'Pendiente de pago',
+    PENDIENTE_PAGO: 'Pendiente Comprobante Pago',
     COMPROBANTE_CARGADO: 'Comprobante en revisión',
     VERIFICADA: 'Pago verificado',
     REQUIERE_NUEVO_COMPROBANTE: 'Requiere nuevo comprobante',
