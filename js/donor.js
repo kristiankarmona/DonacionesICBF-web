@@ -405,6 +405,7 @@
           donacion_id: result.donacion_id,
           donante_nombre: result.resumen ? result.resumen.donante_nombre : payload.donante_nombre,
           juguete_nombre: result.resumen ? result.resumen.juguete_nombre : state.selectedToy.nombre,
+          proveedor_nombre: result.resumen ? result.resumen.proveedor_nombre : (state.selectedToy.proveedor_nombre || ''),
           cantidad: result.resumen ? result.resumen.cantidad : state.selectedQty,
           valor_unitario: result.resumen ? result.resumen.valor_unitario : state.selectedToy.valor,
           total: result.resumen ? result.resumen.total : Number(state.selectedToy.valor) * state.selectedQty,
@@ -464,7 +465,11 @@
     document.getElementById('detailDonor').textContent = data.donante_nombre;
     document.getElementById('detailToy').textContent = data.juguete_nombre + ' (×' + data.cantidad + ')';
     document.getElementById('detailTotal').textContent = ApiClient.formatCop(data.total) + ' COP';
-    document.getElementById('detailWhatsappLink').href = data.whatsapp_url;
+    var waBtn = document.getElementById('detailWhatsappLink');
+    waBtn.href = data.whatsapp_url;
+    waBtn.textContent = data.proveedor_nombre
+      ? 'Abrir WhatsApp de ' + data.proveedor_nombre
+      : 'Abrir WhatsApp de la juguetería';
 
     var obsWrap = document.getElementById('detailObsWrap');
     if (data.observaciones_admin) {

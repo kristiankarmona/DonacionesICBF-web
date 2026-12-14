@@ -53,7 +53,7 @@
         <nav class="tabs" aria-label="Módulos administrativos">
           <button type="button" class="tab-btn active" data-admin-tab="toys">Juguetes</button>
           <button type="button" class="tab-btn" data-admin-tab="donations">Donaciones y Comprobantes</button>
-          <button type="button" class="tab-btn" data-admin-tab="whatsapp">WhatsApp y Campaña</button>
+          <button type="button" class="tab-btn" data-admin-tab="whatsapp">Proveedores y Campaña</button>
         </nav>
       </div>
     </header>
@@ -73,6 +73,16 @@
               <div class="form-group">
                 <label for="toyName">Nombre del juguete *</label>
                 <input type="text" id="toyName" class="form-control" required maxlength="120" placeholder="Ej. Carro didáctico de madera" />
+              </div>
+
+              <div class="form-group">
+                <label for="toyProvider">Proveedor de este juguete *</label>
+                <select id="toyProvider" class="form-control" required>
+                  <option value="">Selecciona un proveedor...</option>
+                </select>
+                <p class="muted" style="font-size: 0.8rem; margin-top: 4px;">
+                  Puedes agregar o editar proveedores en la pestaña <strong>Proveedores y Campaña</strong>.
+                </p>
               </div>
 
               <div class="form-group">
@@ -135,10 +145,54 @@
         </div>
       </section>
 
-      <!-- TAB 3: PARAMETRIZACIÓN WHATSAPP Y CAMPAÑA -->
+      <!-- TAB 3: PROVEEDORES, WHATSAPP Y CAMPAÑA -->
       <section id="admin-tab-whatsapp" class="view-section">
-        <div class="panel-box" style="max-width: 760px;">
-          <h2>Configuración de WhatsApp y Campaña</h2>
+        <!-- GESTIÓN DE MÚLTIPLES PROVEEDORES -->
+        <div class="admin-grid-2" style="margin-bottom: 24px;">
+          <div class="panel-box">
+            <h2 id="providerFormTitle">Agregar proveedor</h2>
+            <form id="providerForm">
+              <input type="hidden" id="editProviderId" value="" />
+
+              <div class="form-group">
+                <label for="providerName">Nombre del proveedor / juguetería *</label>
+                <input type="text" id="providerName" class="form-control" required maxlength="120" placeholder="Ej. Juguetería Mundo Feliz" />
+              </div>
+
+              <div class="form-group">
+                <label for="providerWhatsapp">WhatsApp del proveedor (con indicativo, sin +) *</label>
+                <input type="text" id="providerWhatsapp" class="form-control" required maxlength="15" placeholder="Ej. 573116127175" />
+              </div>
+
+              <div class="form-group">
+                <label for="providerInstructions">Instrucciones de pago (opcional)</label>
+                <textarea id="providerInstructions" class="form-control" rows="2" maxlength="400" placeholder="Ej. Nequi / Daviplata 311..., Bancolombia Ahorros..."></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="providerTemplate">Mensaje de WhatsApp personalizado (opcional)</label>
+                <textarea id="providerTemplate" class="form-control" rows="3" placeholder="Si lo dejas vacío, se usará la plantilla general configurada abajo."></textarea>
+              </div>
+
+              <div class="stack-actions">
+                <button type="submit" id="saveProviderBtn" class="btn btn-primary">Guardar proveedor</button>
+                <button type="button" id="cancelEditProviderBtn" class="btn btn-secondary hidden">Cancelar edición</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-box">
+            <h2>Proveedores configurados (<span id="providersCount">0</span>)</h2>
+            <p class="muted" style="margin-bottom: 14px; font-size: 0.88rem;">
+              Cada juguete que crees en la pestaña <strong>Juguetes</strong> podrá referenciar uno de estos proveedores y abrirá automáticamente su WhatsApp correspondiente.
+            </p>
+            <div id="providersList" class="providers-list"></div>
+          </div>
+        </div>
+
+        <!-- CONFIGURACIÓN GENERAL DE CAMPAÑA Y PLANTILLA BASE -->
+        <div class="panel-box" style="max-width: 820px;">
+          <h2>Configuración General de Campaña y Mensaje Base de WhatsApp</h2>
           <form id="configForm">
             <div class="form-group">
               <label for="cfgCampaignName">Nombre de la campaña *</label>
@@ -146,17 +200,21 @@
             </div>
 
             <div class="form-group">
-              <label for="cfgWhatsappNumber">Número de WhatsApp de la juguetería (con indicativo, sin +) *</label>
-              <input type="text" id="cfgWhatsappNumber" class="form-control" required placeholder="Ej. 573001234567" />
+              <label for="cfgWhatsappNumber">Número de WhatsApp de respaldo (opcional, con indicativo sin +)</label>
+              <input type="text" id="cfgWhatsappNumber" class="form-control" placeholder="Ej. 573001234567" />
+              <p class="muted" style="font-size: 0.8rem; margin-top: 4px;">
+                Cada juguete usará el WhatsApp de su proveedor asignado; este número solo se usa como respaldo.
+              </p>
             </div>
 
             <div class="form-group">
-              <label for="cfgWhatsappTemplate">Mensaje precargado de WhatsApp *</label>
+              <label for="cfgWhatsappTemplate">Mensaje precargado general de WhatsApp *</label>
               <p class="muted" style="font-size: 0.84rem; margin-bottom: 8px;">
                 Haz clic en cualquier variable para insertarla automáticamente en el texto:
               </p>
               <div class="var-chips" id="varChips">
                 <button type="button" class="var-chip" data-var="{{CAMPANA}}">{{CAMPANA}}</button>
+                <button type="button" class="var-chip" data-var="{{PROVEEDOR}}">{{PROVEEDOR}}</button>
                 <button type="button" class="var-chip" data-var="{{CODIGO}}">{{CODIGO}}</button>
                 <button type="button" class="var-chip" data-var="{{DONANTE}}">{{DONANTE}}</button>
                 <button type="button" class="var-chip" data-var="{{CELULAR}}">{{CELULAR}}</button>
@@ -165,6 +223,7 @@
                 <button type="button" class="var-chip" data-var="{{VALOR_UNITARIO}}">{{VALOR_UNITARIO}}</button>
                 <button type="button" class="var-chip" data-var="{{TOTAL}}">{{TOTAL}}</button>
                 <button type="button" class="var-chip" data-var="{{IMAGEN_JUGUETE}}">{{IMAGEN_JUGUETE}}</button>
+                <button type="button" class="var-chip" data-var="{{INSTRUCCIONES_PAGO}}">{{INSTRUCCIONES_PAGO}}</button>
               </div>
               <textarea id="cfgWhatsappTemplate" class="form-control" rows="7" required></textarea>
 
@@ -193,7 +252,7 @@
         </div>
 
         <!-- ZONA DE MANTENIMIENTO: BORRAR DATOS DE PRUEBAS -->
-        <div class="panel-box danger-zone">
+        <div class="panel-box danger-zone" style="max-width: 820px;">
           <h2>Zona de pruebas y mantenimiento</h2>
           <p class="muted" style="margin-bottom: 12px;">
             Usa esta opción únicamente para limpiar todos los registros de pruebas antes de iniciar la campaña real.
@@ -201,7 +260,7 @@
           </p>
           <p style="font-size: 0.88rem; margin-bottom: 14px;">
             <strong>Se borrará:</strong> juguetes cargados, donaciones, comprobantes en Drive, fotos de juguetes en Drive y registros de auditoría.<br />
-            <strong>Se conservará intacto:</strong> tu usuario y contraseña de administrador, correo, número y mensaje de WhatsApp, configuración de campaña y estructura de carpetas y hojas.
+            <strong>Se conservará intacto:</strong> tu usuario y contraseña de administrador, correo, todos tus proveedores configurados, mensajes de WhatsApp, configuración de campaña y estructura de carpetas y hojas.
           </p>
           <button type="button" id="openResetModalBtn" class="btn btn-danger">
             Borrar datos de pruebas

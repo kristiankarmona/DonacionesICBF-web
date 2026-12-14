@@ -7,6 +7,7 @@
 
   var state = {
     sessionToken: '',
+    proveedores: [],
     juguetes: [],
     donaciones: [],
     configuracion: {},
@@ -102,10 +103,13 @@
       var data = await ApiClient.post('adminGetDashboard', {
         sessionToken: state.sessionToken
       });
+      state.proveedores = data.proveedores || [];
       state.juguetes = data.juguetes || [];
       state.donaciones = data.donaciones || [];
       state.configuracion = data.configuracion || {};
 
+      renderProviders();
+      populateProviderSelect();
       renderToys();
       renderDonations();
       renderConfigForm();
@@ -139,6 +143,133 @@
     );
   }
 
+  function populateProviderSelect(selectedId) {
+    var select = document.getElementById('toyProvider');
+    if (!select) return;
+    var currentVal = selectedId !== undefined ? selectedId : select.value;
+
+    var html = '<option value="">Selecciona un proveedor...</option>';
+    state.proveedores.forEach(function (p) {
+      html +=
+        '<option value="' + ApiClient.escapeHtml(p.proveedor_id) + '">' +
+          ApiClient.escapeHtml(p.nombre) + ' (' + ApiClient.escapeHtml(p.whatsapp) + ')' +
+        '</option>';
+    });
+    select.innerHTML = html;
+
+    if (currentVal && state.proveedores.some(function (p) { return p.proveedor_id === currentVal; })) {
+      select.value = currentVal;
+    } else if (state.proveedores.length === 1) {
+      select.value = state.proveedores[0].proveedor_id;
+    }
+  }
+
+  function renderProviders() {
+    var container = document.getElementById('providersList');
+    document.getElementById('providersCount').textContent = state.proveedores.length;
+
+    if (state.proveedores.length === 0) {
+      container.innerHTML = '<p class="muted">Aún no hay proveedores configurados. Agrega el primero en el formulario.</p>';
+      return;
+    }
+
+    container.innerHTML = state.proveedores
+      .map(function (p) {
+        return (
+          '<div class="provider-card" data-provider-id="' + ApiClient.escapeHtml(p.proveedor_id) + '">' +
+            '<div class="provider-meta">' +
+              '<div><span class="provider-badge">' + ApiClient.escapeHtml(p.proveedor_id) + '</span> <strong>' + ApiClient.escapeHtml(p.nombre) + '</strong></div>' +
+              '<div class="muted" style="font-size:0.86rem;">WhatsApp: <strong>' + ApiClient.escapeHtml(p.whatsapp) + '</strong></div>' +
+              (p.instrucciones_pago ? '<div class="muted" style="font-size:0.82rem;">Pago: ' + ApiClient.escapeHtml(p.instrucciones_pago) + '</div>' : '') +
+              '<div class="muted" style="font-size:0.78rem;">Plantilla WhatsApp: ' + (p.plantilla_whatsapp ? '<strong>Personalizada</strong>' : 'General de campaña') + '</div>' +
+            '</div>' +
+            '<div class="provider-actions">' +
+              '<button type="button" class="btn btn-secondary btn-sm js-edit-provider">Editar</button>' +
+              '<button type="button" class="btn btn-danger btn-sm js-delete-provider">Borrar</button>' +
+            '</div>' +
+          '</div>'
+        );
+      })
+      .join('');
+  }
+
+  function resetProviderForm() {
+    document.getElementById('editProviderId').value = '';
+    document.getElementById('providerFormTitle').textContent = 'Agregar proveedor';
+    document.getElementById('providerName').value = '';
+    document.getElementById('providerWhatsapp').value = '';
+    document.getElementById('providerInstructions').value = '';
+    document.getElementById('providerTemplate').value = '';
+    document.getElementById('cancelEditProviderBtn').classList.add('hidden');
+    document.getElementById('saveProviderBtn').textContent = 'Guardar proveedor';
+  }
+
+  function startEditProvider(prov) {
+    document.getElementById('editProviderId').value = prov.proveedor_id;
+    document.getElementById('providerFormTitle').textContent = 'Editar proveedor (' + prov.proveedor_id + ')';
+    document.getElementById('providerName').value = prov.nombre || '';
+    document.getElementById('providerWhatsapp').value = prov.whatsapp || '';
+    document.getElementById('providerInstructions').value = prov.instrucciones_pago || '';
+    document.getElementById('providerTemplate').value = prov.plantilla_whatsapp || '';
+    document.getElementById('cancelEditProviderBtn').classList.remove('hidden');
+    document.getElementById('saveProviderBtn').textContent = 'Actualizar proveedor';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function handleSaveProvider(e) {
+    e.preventDefault();
+    showAlert('adminAlert', '');
+
+    var editId = document.getElementById('editProviderId').value.trim();
+    var btn = document.getElementById('saveProviderBtn');
+    btn.disabled = true;
+    btn.textContent = 'Guardando...';
+
+    try {
+      var payload = {
+        sessionToken: state.sessionToken,
+        nombre: document.getElementById('providerName').value.trim(),
+        whatsapp: document.getElementById('providerWhatsapp').value.trim(),
+        instrucciones_pago: document.getElementById('providerInstructions').value.trim(),
+        plantilla_whatsapp: document.getElementById('providerTemplate').value.trim()
+      };
+
+      if (editId) {
+        payload.proveedor_id = editId;
+        await ApiClient.post('adminUpdateProvider', payload);
+        showAlert('adminAlert', 'Proveedor actualizado correctamente.', 'success');
+      } else {
+        await ApiClient.post('adminCreateProvider', payload);
+        showAlert('adminAlert', 'Proveedor creado correctamente. Ya puedes asignarlo a tus juguetes.', 'success');
+      }
+
+      resetProviderForm();
+      await loadDashboard();
+    } catch (err) {
+      showAlert('adminAlert', err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = editId ? 'Actualizar proveedor' : 'Guardar proveedor';
+    }
+  }
+
+  async function handleDeleteProvider(prov) {
+    if (!confirm('¿Seguro que deseas borrar el proveedor "' + prov.nombre + '"?')) {
+      return;
+    }
+    showAlert('adminAlert', '');
+    try {
+      await ApiClient.post('adminDeleteProvider', {
+        sessionToken: state.sessionToken,
+        proveedor_id: prov.proveedor_id
+      });
+      showAlert('adminAlert', 'Proveedor eliminado correctamente.', 'success');
+      await loadDashboard();
+    } catch (err) {
+      showAlert('adminAlert', err.message, 'error');
+    }
+  }
+
   function renderToys() {
     var container = document.getElementById('adminToysList');
     document.getElementById('toysCount').textContent = state.juguetes.length;
@@ -156,6 +287,7 @@
             '<img src="' + ApiClient.escapeHtml(img) + '" referrerpolicy="no-referrer" alt="' + ApiClient.escapeHtml(toy.nombre) + '" onerror="' + buildImageFallbackAttr(toy.imagen_drive_id) + '" />' +
             '<div class="admin-toy-body">' +
               '<strong>' + ApiClient.escapeHtml(toy.nombre) + '</strong>' +
+              (toy.proveedor_nombre ? '<div><span class="provider-badge">Proveedor: ' + ApiClient.escapeHtml(toy.proveedor_nombre) + '</span></div>' : '') +
               '<div style="font-weight:800; color:var(--primary-dark);">' + ApiClient.formatCop(toy.valor) + ' COP</div>' +
               '<div class="stock-metrics">' +
                 '<span class="metric-chip">Disp: <strong>' + toy.cantidad_disponible + '</strong></span>' +
@@ -177,6 +309,7 @@
     document.getElementById('editToyId').value = '';
     document.getElementById('toyFormTitle').textContent = 'Agregar nuevo juguete';
     document.getElementById('toyName').value = '';
+    populateProviderSelect('');
     document.getElementById('toyDesc').value = '';
     document.getElementById('toyPrice').value = '';
     document.getElementById('toyStock').value = '';
@@ -191,6 +324,7 @@
     document.getElementById('editToyId').value = toy.juguete_id;
     document.getElementById('toyFormTitle').textContent = 'Editar juguete (' + toy.juguete_id + ')';
     document.getElementById('toyName').value = toy.nombre;
+    populateProviderSelect(toy.proveedor_id || '');
     document.getElementById('toyDesc').value = toy.descripcion || '';
     document.getElementById('toyPrice').value = toy.valor;
     document.getElementById('toyStock').value = toy.cantidad_disponible;
@@ -214,8 +348,14 @@
     showAlert('adminAlert', '');
 
     var editId = document.getElementById('editToyId').value.trim();
+    var proveedorId = document.getElementById('toyProvider').value.trim();
     var fileInput = document.getElementById('toyPhoto');
     var file = fileInput.files && fileInput.files[0];
+
+    if (!proveedorId) {
+      showAlert('adminAlert', 'Por favor selecciona el proveedor de este juguete.', 'error');
+      return;
+    }
 
     if (!editId && !file) {
       showAlert('adminAlert', 'Por favor selecciona la fotografía del juguete.', 'error');
@@ -239,6 +379,7 @@
 
       var payload = {
         sessionToken: state.sessionToken,
+        proveedor_id: proveedorId,
         nombre: document.getElementById('toyName').value.trim(),
         descripcion: document.getElementById('toyDesc').value.trim(),
         valor: Number(document.getElementById('toyPrice').value),
@@ -300,7 +441,7 @@
           '<tr data-donation-id="' + ApiClient.escapeHtml(d.donacion_id) + '">' +
             '<td><strong>' + ApiClient.escapeHtml(d.donacion_id) + '</strong><br><span class="muted" style="font-size:0.8rem;">' + ApiClient.formatDate(d.fecha_creacion) + '</span></td>' +
             '<td><strong>' + ApiClient.escapeHtml(d.donante_nombre) + '</strong><br><span class="muted">' + ApiClient.escapeHtml(d.donante_celular) + '</span>' + (d.donante_email ? '<br><span class="muted" style="font-size:0.8rem;">' + ApiClient.escapeHtml(d.donante_email) + '</span>' : '') + '</td>' +
-            '<td>' + ApiClient.escapeHtml(d.juguete_nombre) + '<br><span class="muted">Cant: ' + d.cantidad + ' × ' + ApiClient.formatCop(d.valor_unitario) + '</span></td>' +
+            '<td>' + ApiClient.escapeHtml(d.juguete_nombre) + '<br><span class="muted">Cant: ' + d.cantidad + ' × ' + ApiClient.formatCop(d.valor_unitario) + '</span>' + (d.proveedor_nombre ? '<br><span class="provider-badge" style="margin-top:4px;">' + ApiClient.escapeHtml(d.proveedor_nombre) + '</span>' : '') + '</td>' +
             '<td><strong>' + ApiClient.formatCop(d.total) + '</strong></td>' +
             '<td><span class="status-pill status-' + ApiClient.escapeHtml(d.estado) + '">' + ApiClient.escapeHtml(STATUS_LABELS[d.estado] || d.estado) + '</span>' + (d.observaciones_admin ? '<div class="muted" style="font-size:0.78rem; margin-top:4px;">' + ApiClient.escapeHtml(d.observaciones_admin) + '</div>' : '') + '</td>' +
             '<td>' +
@@ -415,6 +556,7 @@
     var camp = document.getElementById('cfgCampaignName').value || 'Campaña de Donación de Juguetes Visita a ICBF 24 Diciembre 2026';
     var sample = tpl
       .replace(/\{\{CAMPANA\}\}/g, camp)
+      .replace(/\{\{PROVEEDOR\}\}/g, 'Juguetería Mundo Feliz')
       .replace(/\{\{CODIGO\}\}/g, 'ICBF-2026-0001')
       .replace(/\{\{DONANTE\}\}/g, 'María Gómez')
       .replace(/\{\{CELULAR\}\}/g, '3001234567')
@@ -422,7 +564,8 @@
       .replace(/\{\{CANTIDAD\}\}/g, '2')
       .replace(/\{\{VALOR_UNITARIO\}\}/g, '$45.000 COP')
       .replace(/\{\{TOTAL\}\}/g, '$90.000 COP')
-      .replace(/\{\{IMAGEN_JUGUETE\}\}/g, 'https://drive.google.com/file/d/EJEMPLO_FOTO/view');
+      .replace(/\{\{IMAGEN_JUGUETE\}\}/g, 'https://drive.google.com/file/d/EJEMPLO_FOTO/view')
+      .replace(/\{\{INSTRUCCIONES_PAGO\}\}/g, 'Nequi 311 000 0000');
 
     document.getElementById('waPreviewBubble').textContent = sample;
   }
@@ -569,6 +712,17 @@
     document.getElementById('cfgWhatsappTemplate').addEventListener('input', updateWhatsappPreview);
     document.getElementById('cfgCampaignName').addEventListener('input', updateWhatsappPreview);
     document.getElementById('configForm').addEventListener('submit', handleSaveConfig);
+
+    document.getElementById('providerForm').addEventListener('submit', handleSaveProvider);
+    document.getElementById('cancelEditProviderBtn').addEventListener('click', resetProviderForm);
+    document.getElementById('providersList').addEventListener('click', function (e) {
+      var card = e.target.closest('.provider-card');
+      if (!card) return;
+      var prov = state.proveedores.find(function (p) { return p.proveedor_id === card.dataset.providerId; });
+      if (!prov) return;
+      if (e.target.classList.contains('js-edit-provider')) startEditProvider(prov);
+      if (e.target.classList.contains('js-delete-provider')) handleDeleteProvider(prov);
+    });
 
     document.getElementById('openResetModalBtn').addEventListener('click', openResetTestModal);
     document.getElementById('closeResetModal').addEventListener('click', closeResetTestModal);
