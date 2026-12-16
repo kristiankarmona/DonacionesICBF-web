@@ -30,7 +30,7 @@
         <span class="hero-kicker">Somos Luz Viva · Navidad 2026</span>
         <h1 class="brand-title" id="campaignTitle">Campaña de Donación de Juguetes Visita a ICBF 24 Diciembre 2026</h1>
         <p class="brand-subtitle">
-          Elige el juguete que deseas donar, selecciona la cantidad y haz clic en <strong>Donar</strong> para coordinar tu pago directamente con el proveedor de juguetes y luego cargar tu comprobante.
+          Elige los juguetes que deseas donar, selecciona la cantidad y haz clic en <strong>Añadir</strong> para armar tu carrito de donación por proveedor, coordinar tu pago y luego cargar tu comprobante.
         </p>
       </div>
       <nav class="tabs" aria-label="Secciones de donación">
@@ -48,6 +48,9 @@
     </nav>
 
     <div id="globalAlert" class="alert hidden"></div>
+
+    <!-- DOCK DE CARRITOS FLOTANTES POR PROVEEDOR -->
+    <div id="floatingCartsDock" class="floating-carts-dock hidden" aria-label="Carritos de donación por proveedor"></div>
 
     <!-- SECCIÓN 1: CATÁLOGO DE JUGUETES -->
     <section id="tab-catalog" class="view-section active">
@@ -103,6 +106,9 @@
         <p id="receiptSimpleSubtitle" class="muted hidden" style="margin-bottom: 14px;">
           Cuando finalices tu pago, adjunta aquí la imagen o PDF de tu comprobante para completar tu donación.
         </p>
+
+        <!-- Selector de proveedores pendientes de comprobante (si hay varios) -->
+        <div id="pendingProvidersBar" class="pending-providers-bar hidden"></div>
 
         <div id="receiptAlert" class="alert hidden" style="margin-top: 16px;"></div>
 
@@ -180,32 +186,66 @@
           “Cada juguete donado es un abrazo de esperanza que iluminará esta Navidad.”
         </p>
 
-        <button type="button" id="thankYouBackBtn" class="btn btn-primary thankyou-back-btn">
-          Volver
-        </button>
+        <div class="stack-actions" style="max-width: 300px; margin: 0 auto;">
+          <button type="button" id="thankYouNextReceiptBtn" class="btn btn-primary hidden">
+            Subir comprobante del siguiente proveedor
+          </button>
+          <button type="button" id="thankYouBackBtn" class="btn btn-primary thankyou-back-btn">
+            Volver
+          </button>
+        </div>
       </div>
     </section>
   </main>
 
-  <!-- MODAL DE CONFIRMACIÓN DE DONACIÓN -->
+  <!-- MODAL RÁPIDO AL AÑADIR JUGUETE: ¿FINALIZAR O AGREGAR MÁS? -->
+  <div id="addPromptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="addPromptTitle">
+    <div class="modal-box" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3 id="addPromptTitle">¡Juguete añadido al carrito!</h3>
+        <button type="button" id="closeAddPromptModal" class="modal-close" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div class="summary-box">
+        <img id="promptToyPhoto" class="summary-thumb" referrerpolicy="no-referrer" src="assets/placeholder-toy.svg" alt="" />
+        <div>
+          <div id="promptToyName" style="font-weight: 800;"></div>
+          <div id="promptProviderLabel" class="muted" style="font-size: 0.84rem;"></div>
+          <div id="promptCartTotals" style="font-weight: 800; color: var(--pine); margin-top: 4px;"></div>
+        </div>
+      </div>
+
+      <p style="font-size: 0.96rem; margin-bottom: 16px; text-align: center;">
+        ¿Quieres <strong>finalizar tu donación</strong> con este proveedor o <strong>agregar más productos</strong> al carrito de donaciones?
+      </p>
+
+      <div class="stack-actions">
+        <button type="button" id="promptFinishBtn" class="btn btn-primary">
+          Finalizar donación
+        </button>
+        <button type="button" id="promptContinueBtn" class="btn btn-secondary">
+          Agregar más productos
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CARRITO Y CONFIRMACIÓN POR PROVEEDOR -->
   <div id="donateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="donateModalTitle">
     <div class="modal-box">
       <div class="modal-header">
-        <h3 id="donateModalTitle">Confirmar donación</h3>
+        <h3 id="donateModalTitle">Finalizar donación</h3>
         <button type="button" id="closeDonateModal" class="modal-close" aria-label="Cerrar">&times;</button>
       </div>
 
       <div id="modalAlert" class="alert hidden"></div>
 
-      <!-- Paso 1: Formulario de datos del donante -->
       <div id="donateStepForm">
-        <div class="summary-box">
-          <img id="modalToyPhoto" class="summary-thumb" referrerpolicy="no-referrer" src="assets/placeholder-toy.svg" alt="" />
-          <div>
-            <div id="modalToyName" style="font-weight: 700;"></div>
-            <div id="modalToyQtyPrice" class="muted"></div>
-            <div id="modalToyTotal" style="font-weight: 800; color: var(--primary-dark); font-size: 1.1rem;"></div>
-          </div>
+        <div id="cartModalProviderTag" class="cart-modal-provider-tag"></div>
+        <div id="cartItemsList" class="cart-items-list"></div>
+        <div class="cart-total-bar">
+          <span>Total consolidado</span>
+          <strong id="modalCartGrandTotal">$0 COP</strong>
         </div>
 
         <form id="donateForm">
@@ -240,7 +280,7 @@
             <button type="submit" id="confirmDonateBtn" class="btn btn-whatsapp">
               Ir a Whatsapp de Jugueteria para finalizar compra
             </button>
-            <button type="button" id="cancelDonateBtn" class="btn btn-secondary">Cancelar</button>
+            <button type="button" id="cancelDonateBtn" class="btn btn-secondary">Seguir agregando productos</button>
           </div>
         </form>
       </div>
