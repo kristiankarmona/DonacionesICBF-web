@@ -231,15 +231,7 @@
   function renderCatalog() {
     var gridEl = document.getElementById('catalogGrid');
     var emptyEl = document.getElementById('catalogEmpty');
-    var query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-
-    var filtered = state.juguetes.filter(function (toy) {
-      if (!query) return true;
-      return (
-        String(toy.nombre || '').toLowerCase().indexOf(query) !== -1 ||
-        String(toy.descripcion || '').toLowerCase().indexOf(query) !== -1
-      );
-    });
+    var filtered = state.juguetes;
 
     if (filtered.length === 0) {
       gridEl.innerHTML = '';
@@ -614,8 +606,6 @@
       });
     });
 
-    document.getElementById('searchInput').addEventListener('input', renderCatalog);
-    document.getElementById('refreshCatalogBtn').addEventListener('click', loadCatalog);
     document.getElementById('catalogGrid').addEventListener('click', handleCatalogClick);
     document.getElementById('catalogGrid').addEventListener('input', handleCatalogInput);
 
