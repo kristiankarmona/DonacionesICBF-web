@@ -1,13 +1,20 @@
-:root {
+:root,
+.icbf-donaciones-scope {
   /* Paleta institucional y festiva Somos Luz Viva (somosluzviva.com) */
-  --red: #c8102e;
-  --red2: #9e0b23;
-  --pine: #0f4a35;
-  --pine2: #0a3527;
-  --gold: #f2b544;
+  --icbf-red: #c8102e;
+  --icbf-red2: #9e0b23;
+  --icbf-pine: #0f4a35;
+  --icbf-pine2: #0a3527;
+  --icbf-gold: #f2b544;
 
-  --primary: var(--red);
-  --primary-dark: var(--red2);
+  --red: var(--icbf-red);
+  --red2: var(--icbf-red2);
+  --pine: var(--icbf-pine);
+  --pine2: var(--icbf-pine2);
+  --gold: var(--icbf-gold);
+
+  --primary: var(--icbf-red);
+  --primary-dark: var(--icbf-red2);
   --primary-soft: #fdecef;
   --pine-soft: rgba(15, 74, 53, 0.11);
 
@@ -30,7 +37,10 @@
   --shadow-red: 0 10px 24px -8px rgba(200, 16, 46, 0.55);
 }
 
-* {
+.icbf-donaciones-scope,
+.icbf-donaciones-scope *,
+.icbf-donaciones-scope *::before,
+.icbf-donaciones-scope *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -39,9 +49,16 @@
 
 html {
   scroll-behavior: smooth;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--bg);
   color: var(--text);
@@ -50,17 +67,35 @@ body {
   overflow-x: clip;
 }
 
-h1, h2, h3 {
+/* Aislamiento de estilos del contenedor raíz */
+.icbf-donaciones-scope {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  isolation: isolate;
+  contain: layout style;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text);
+  background-color: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.icbf-donaciones-scope h1,
+.icbf-donaciones-scope h2,
+.icbf-donaciones-scope h3 {
   line-height: 1.12;
   letter-spacing: -0.02em;
 }
 
-:focus-visible {
+.icbf-donaciones-scope :focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
 }
 
-.container {
+.icbf-donaciones-scope .container {
+  width: 100%;
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 20px;
@@ -144,13 +179,58 @@ h1, h2, h3 {
   box-shadow: 0 8px 20px -6px rgba(242, 181, 68, 0.55);
 }
 
-body.is-embedded .site-header {
-  padding: 16px 0 14px;
+/* Modo embebido dentro de iframe: oculta header y evita bucles de altura */
+html.is-embedded,
+html.is-embedded body,
+body.is-embedded {
+  min-height: 0 !important;
+  height: auto !important;
+  overflow-x: clip;
 }
 
-body.is-embedded .site-header.donor-header {
-  min-height: 185px;
-  padding: 24px 0 18px;
+html.is-embedded .site-header,
+body.is-embedded .site-header {
+  display: none !important;
+}
+
+html.is-embedded main,
+body.is-embedded main {
+  padding: 16px 14px 28px;
+}
+
+.embed-tabs {
+  display: none;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+html.is-embedded .embed-tabs,
+body.is-embedded .embed-tabs {
+  display: flex;
+}
+
+.embed-tabs .tab-btn {
+  background: var(--surface);
+  color: var(--pine);
+  border-color: var(--border);
+}
+
+.embed-tabs .tab-btn:hover {
+  background: var(--surface-2);
+  border-color: var(--pine);
+}
+
+.embed-tabs .tab-btn.active {
+  background: var(--pine);
+  color: #ffffff;
+  border-color: var(--pine);
+}
+
+html.is-embedded .modal-backdrop,
+body.is-embedded .modal-backdrop {
+  align-items: flex-start;
+  padding-top: 20px;
 }
 
 .header-inner {
@@ -285,8 +365,9 @@ main {
 
 .catalog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(265px, 100%), 1fr));
   gap: 22px;
+  width: 100%;
 }
 
 .toy-card {
@@ -829,6 +910,10 @@ main {
 
 @media (max-width: 600px) {
   .brand-title { font-size: 1.38rem; }
-  .catalog-grid { grid-template-columns: 1fr; }
-  .card-panel { padding: 20px; }
+  .catalog-grid { grid-template-columns: 1fr; gap: 16px; }
+  .card-panel { padding: 18px; border-radius: 18px; }
+  .icbf-donaciones-scope .container { padding: 0 12px; }
+  .search-input { min-width: 0; max-width: 100%; width: 100%; }
+  .catalog-toolbar { flex-direction: column; align-items: stretch; }
+  .toy-actions { flex-wrap: nowrap; }
 }

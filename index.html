@@ -8,9 +8,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    (function () {
+      var inIframe = false;
+      try {
+        inIframe = window.self !== window.top;
+      } catch (e) {
+        inIframe = true;
+      }
+      if (inIframe) {
+        document.documentElement.classList.add('is-embedded');
+      }
+    })();
+  </script>
 </head>
 <body>
-  <header class="site-header donor-header">
+  <div id="icbf-donaciones-app" class="icbf-donaciones-scope">
+  <header id="siteHeader" class="site-header donor-header">
     <div class="container header-inner">
       <div>
         <span class="hero-kicker">Somos Luz Viva · Navidad 2026</span>
@@ -27,6 +41,12 @@
   </header>
 
   <main class="container">
+    <!-- Navegación compacta visible únicamente cuando la app corre embebida en iframe -->
+    <nav id="embeddedNav" class="embed-tabs" aria-label="Secciones de donación embebida">
+      <button type="button" class="tab-btn active" data-tab="catalog">Catálogo de Juguetes</button>
+      <button type="button" class="tab-btn" data-tab="receipt">Subir Comprobante de Pago</button>
+    </nav>
+
     <div id="globalAlert" class="alert hidden"></div>
 
     <!-- SECCIÓN 1: CATÁLOGO DE JUGUETES -->
@@ -237,6 +257,7 @@
       </div>
     </div>
   </div>
+  </div><!-- /.icbf-donaciones-scope -->
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>

@@ -46,28 +46,66 @@
     CANCELADA: 'Cancelada'
   };
 
-  // Detectar si corre dentro de un iframe y notificar altura a la pagina padre
-  function setupIframeSupport() {
-    var isEmbedded = window.self !== window.top;
-    if (isEmbedded) {
-      document.body.classList.add('is-embedded');
+  // Detectar si corre dentro de un iframe (window.self !== window.top),
+  // ocultar el header y sincronizar altura responsiva con la pagina padre
+  var notifyParentResize = function () {};
+
+  function detectIsEmbedded() {
+    try {
+      return window.self !== window.top;
+    } catch (e) {
+      return true;
     }
+  }
+
+  function setupIframeSupport() {
+    var isEmbedded = detectIsEmbedded();
+    var headerEl = document.getElementById('siteHeader') || document.querySelector('header');
+
+    if (isEmbedded) {
+      document.documentElement.classList.add('is-embedded');
+      document.body.classList.add('is-embedded');
+      if (headerEl) {
+        headerEl.style.display = 'none';
+        headerEl.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    var lastSentHeight = 0;
 
     function sendHeight() {
       if (!isEmbedded) return;
       try {
-        var height = document.documentElement.scrollHeight;
-        window.parent.postMessage({ type: 'ICBF_DONACIONES_RESIZE', height: height }, '*');
+        var rootEl = document.getElementById('icbf-donaciones-app') || document.body;
+        var rectHeight = Math.ceil(rootEl.getBoundingClientRect().height);
+        var modal = document.getElementById('donateModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          var modalBox = modal.querySelector('.modal-box');
+          if (modalBox) {
+            var modalNeeded = Math.ceil(modalBox.getBoundingClientRect().height + 64);
+            if (modalNeeded > rectHeight) rectHeight = modalNeeded;
+          }
+        }
+        var height = Math.max(360, rectHeight);
+        if (Math.abs(height - lastSentHeight) > 2) {
+          lastSentHeight = height;
+          window.parent.postMessage({ type: 'ICBF_DONACIONES_RESIZE', height: height }, '*');
+        }
       } catch (e) {
         // Ignorar si el padre restringe postMessage
       }
     }
 
+    notifyParentResize = sendHeight;
+
     if (typeof ResizeObserver !== 'undefined') {
       var ro = new ResizeObserver(sendHeight);
-      ro.observe(document.body);
+      var target = document.getElementById('icbf-donaciones-app') || document.body;
+      ro.observe(target);
     }
+    window.addEventListener('resize', sendHeight);
     window.addEventListener('load', sendHeight);
+    setTimeout(sendHeight, 150);
   }
 
   function showAlert(elId, message, type) {
@@ -359,10 +397,18 @@
       'Total: ' + ApiClient.formatCop(Number(toy.valor) * qty) + ' COP';
 
     document.getElementById('donateModal').classList.remove('hidden');
+    if (detectIsEmbedded()) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      try {
+        window.parent.postMessage({ type: 'ICBF_DONACIONES_SCROLL_TOP' }, '*');
+      } catch (e) {}
+    }
+    setTimeout(notifyParentResize, 50);
   }
 
   function closeDonateModal() {
     document.getElementById('donateModal').classList.add('hidden');
+    setTimeout(notifyParentResize, 50);
   }
 
   async function handleDonateSubmit(e) {
