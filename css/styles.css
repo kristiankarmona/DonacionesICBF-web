@@ -67,13 +67,12 @@ body {
   overflow-x: clip;
 }
 
-/* Aislamiento de estilos del contenedor raíz */
+/* Aislamiento de estilos del contenedor raíz (sin contain: layout para no romper position: fixed) */
 .icbf-donaciones-scope {
   display: block;
   width: 100%;
   max-width: 100%;
   isolation: isolate;
-  contain: layout style;
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 16px;
   line-height: 1.6;
@@ -229,8 +228,16 @@ body.is-embedded .embed-tabs {
 
 html.is-embedded .modal-backdrop,
 body.is-embedded .modal-backdrop {
+  position: absolute;
+  inset: 0;
   align-items: flex-start;
-  padding-top: 20px;
+  justify-content: center;
+  padding: 16px;
+}
+
+html.is-embedded .icbf-donaciones-scope,
+body.is-embedded .icbf-donaciones-scope {
+  position: relative;
 }
 
 .header-inner {

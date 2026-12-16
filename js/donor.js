@@ -17,6 +17,7 @@
     carts: {}, // { [providerId]: { proveedor_id, proveedor_nombre, items: [ { juguete_id, toy, cantidad } ] } }
     promptProviderId: null,
     checkoutProviderId: null,
+    lastAnchorY: 20,
     currentIdempotencyKey: null,
     pendingDonations: [], // [ { code, token, data } ]
     activeLookup: null
@@ -119,7 +120,8 @@
           if (modal && !modal.classList.contains('hidden')) {
             var modalBox = modal.querySelector('.modal-box');
             if (modalBox) {
-              var needed = Math.ceil(modalBox.getBoundingClientRect().height + 64);
+              var boxMarginTop = parseInt(modalBox.style.marginTop || '0', 10) || 0;
+              var needed = Math.ceil(boxMarginTop + modalBox.getBoundingClientRect().height + 48);
               if (needed > rectHeight) rectHeight = needed;
             }
           }
@@ -145,14 +147,36 @@
     setTimeout(sendHeight, 150);
   }
 
-  function scrollTopForModal() {
-    if (detectIsEmbedded()) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      try {
-        window.parent.postMessage({ type: 'ICBF_DONACIONES_SCROLL_TOP' }, '*');
-      } catch (e) {}
+  function captureAnchorFromElement(el) {
+    if (!el) return;
+    try {
+      var rootEl = document.getElementById('icbf-donaciones-app') || document.body;
+      var rootRect = rootEl.getBoundingClientRect();
+      var elRect = el.getBoundingClientRect();
+      state.lastAnchorY = Math.max(12, Math.round(elRect.top - rootRect.top));
+    } catch (e) {
+      state.lastAnchorY = 16;
     }
-    setTimeout(notifyParentResize, 50);
+  }
+
+  function positionModalInFocus(modalId) {
+    var modal = document.getElementById(modalId);
+    if (!modal) return;
+    var modalBox = modal.querySelector('.modal-box');
+    if (!modalBox) return;
+
+    if (detectIsEmbedded()) {
+      var targetTop = Math.max(12, (state.lastAnchorY || 16) - 24);
+      modalBox.style.marginTop = targetTop + 'px';
+      setTimeout(function () {
+        notifyParentResize();
+        try {
+          modalBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (e) {}
+      }, 40);
+    } else {
+      modalBox.style.marginTop = '0px';
+    }
   }
 
   // ==========================================================================
@@ -387,6 +411,7 @@
     }
 
     if (e.target.classList.contains('js-add-cart-btn')) {
+      captureAnchorFromElement(card);
       var qty = parseInt(qtyInput.value, 10) || 1;
       qty = Math.max(1, Math.min(maxQty, qty));
       qtyInput.value = 1;
@@ -546,7 +571,7 @@
       'En este carrito: ' + totals.totalUnits + ' producto(s) · ' + ApiClient.formatCop(totals.totalValue) + ' COP';
 
     document.getElementById('addPromptModal').classList.remove('hidden');
-    scrollTopForModal();
+    positionModalInFocus('addPromptModal');
   }
 
   function closeAddPromptModal() {
@@ -574,7 +599,7 @@
 
     renderCheckoutCartItems();
     document.getElementById('donateModal').classList.remove('hidden');
-    scrollTopForModal();
+    positionModalInFocus('donateModal');
   }
 
   function closeDonateModal() {
@@ -965,6 +990,7 @@
     document.getElementById('floatingCartsDock').addEventListener('click', function (e) {
       var btn = e.target.closest('.js-open-provider-cart');
       if (!btn) return;
+      captureAnchorFromElement(btn);
       openCheckoutModal(btn.dataset.providerId);
     });
 
